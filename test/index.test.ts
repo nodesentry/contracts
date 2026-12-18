@@ -7,6 +7,8 @@ const { approvalsRequest, inventoryRequest } = contracts;
 describe("the agent contracts", () => {
   it("exports only the agent schemas", () => {
     expect(Object.keys(contracts).sort()).toEqual([
+      "LEFT_OUT_REASONS",
+      "agentProblem",
       "approvalsRequest",
       "auditSummary",
       "errorResponse",
@@ -44,6 +46,50 @@ describe("the agent contracts", () => {
       },
       { risk: "credentials", title: "Credentials not used recently", count: 1 },
     ]);
+  });
+
+  it("accepts an inventory from an agent that reports no problems", () => {
+    expect(
+      inventoryRequest.parse({
+        packages: [{ name: "n8n-nodes-a", version: "1.0.0" }],
+      }).problems,
+    ).toBeUndefined();
+  });
+
+  it("accepts each kind of agent problem", () => {
+    const problems = [
+      {
+        kind: "pin_left_out",
+        name: "n8n-nodes-a",
+        version: "1.0.0",
+        reason: "checksum_mismatch",
+        at: "2026-12-18T10:00:00.000Z",
+      },
+      { kind: "start_failed", at: "2026-12-18T10:00:00Z" },
+      { kind: "install_unverified", at: "2026-12-18T12:00:00+02:00" },
+    ];
+
+    expect(inventoryRequest.parse({ packages: [], problems }).problems).toEqual(
+      problems,
+    );
+  });
+
+  it("rejects an unknown problem, a left-out pin without a reason and a time that is not ISO 8601", () => {
+    for (const problem of [
+      { kind: "disk_full", at: "2026-12-18T10:00:00Z" },
+      {
+        kind: "pin_left_out",
+        name: "n8n-nodes-a",
+        version: "1.0.0",
+        at: "2026-12-18T10:00:00Z",
+      },
+      { kind: "start_failed", at: "yesterday" },
+    ]) {
+      expect(
+        inventoryRequest.safeParse({ packages: [], problems: [problem] })
+          .success,
+      ).toBe(false);
+    }
   });
 
   it("accepts the empty array n8n prints when the audit finds nothing", () => {

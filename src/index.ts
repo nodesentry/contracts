@@ -122,6 +122,124 @@ export const errorResponse = z.object({
   ]),
 });
 
+const versionStatus = z.enum(["pending", "scanned", "skipped", "failed"]);
+
+export const finding = z.object({
+  ruleId: z.string().min(1),
+  category: z.enum(["risk-indicator", "vulnerable", "hygiene", "info"]),
+  severity: z.union([
+    z.literal(1),
+    z.literal(2),
+    z.literal(3),
+    z.literal(4),
+    z.literal(5),
+  ]),
+  file: z.string().nullable(),
+  line: z.number().int().positive().nullable(),
+  evidence: z.string().nullable(),
+  details: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const archiveSummary = z.object({
+  complete: z.boolean(),
+  entries: z.number().int().nonnegative(),
+  unpackedBytes: z.number().int().nonnegative(),
+  retainedBytes: z.number().int().nonnegative(),
+  skipped: z.array(
+    z.object({
+      path: z.string(),
+      reason: z.enum([
+        "symlink",
+        "hardlink",
+        "special",
+        "unsafe_path",
+        "duplicate",
+        "oversize_file",
+        "retain_budget",
+      ]),
+    }),
+  ),
+});
+
+const unpublishedAt = z.string().nullable().default(null);
+
+export const packageResponse = z.object({
+  name: z.string(),
+  latestVersion: z.string(),
+  versions: z.array(
+    z.object({
+      version: z.string(),
+      firstSeenAt: z.string(),
+      status: versionStatus,
+      scannedAt: z.string().nullable(),
+      unpublishedAt,
+    }),
+  ),
+});
+
+const versionBase = z.object({
+  name: z.string(),
+  version: z.string(),
+  integrity: z.string().nullable(),
+  firstSeenAt: z.string(),
+  unpublishedAt,
+});
+
+export const versionResponse = z.discriminatedUnion("status", [
+  versionBase.extend({ status: z.literal("pending") }),
+  versionBase.extend({
+    status: z.enum(["skipped", "failed"]),
+    reason: z.string(),
+    scannedAt: z.string(),
+  }),
+  versionBase.extend({
+    status: z.literal("scanned"),
+    scannedAt: z.string(),
+    analyzerVersion: z.number().int().positive(),
+    publisher: z.string().nullable(),
+    hosts: z.array(z.string()),
+    credentialTypes: z.array(z.string()),
+    installScriptHooks: z.array(z.string()),
+    archive: archiveSummary,
+  }),
+]);
+
+export const findingsResponse = z.object({
+  name: z.string(),
+  version: z.string(),
+  status: versionStatus,
+  analyzerVersion: z.number().int().positive().nullable(),
+  findings: z.array(finding),
+});
+
+export const pinsRequest = z.object({
+  packages: z
+    .array(
+      exactPackage.extend({
+        version: exactPackage.shape.version.nullable(),
+      }),
+    )
+    .min(1)
+    .max(MAX_PACKAGES),
+});
+
+export const pinsResponse = z.object({
+  pins: z.array(
+    z.discriminatedUnion("status", [
+      z.object({
+        status: z.literal("found"),
+        name: z.string(),
+        version: z.string(),
+        integrity: z.string(),
+        analysis: versionStatus,
+        pickedLatest: z.boolean(),
+        vetted: z.boolean(),
+      }),
+      ...unpinnedPackage.options,
+    ]),
+  ),
+});
+
 export type ExactPackage = z.infer<typeof exactPackage>;
 export type AuditSummary = z.infer<typeof auditSummary>;
 export type RegisterInstanceRequest = z.infer<typeof registerInstanceRequest>;
@@ -133,3 +251,9 @@ export type UnpinnedPackage = z.infer<typeof unpinnedPackage>;
 export type PolicyResponse = z.infer<typeof policyResponse>;
 export type ApprovalsRequest = z.infer<typeof approvalsRequest>;
 export type ErrorResponse = z.infer<typeof errorResponse>;
+export type Finding = z.infer<typeof finding>;
+export type PackageResponse = z.infer<typeof packageResponse>;
+export type VersionResponse = z.infer<typeof versionResponse>;
+export type FindingsResponse = z.infer<typeof findingsResponse>;
+export type PinsRequest = z.infer<typeof pinsRequest>;
+export type PinsResponse = z.infer<typeof pinsResponse>;

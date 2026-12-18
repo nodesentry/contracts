@@ -74,8 +74,15 @@ describe("the agent contracts", () => {
     );
   });
 
-  it("rejects an unknown problem, a left-out pin without a reason and a time that is not ISO 8601", () => {
+  it("rejects an unknown problem, a left-out pin without a reason or with a version range, and a time that is not ISO 8601", () => {
     for (const problem of [
+      {
+        kind: "pin_left_out",
+        name: "n8n-nodes-a",
+        version: "^1.0.0",
+        reason: "not_installed",
+        at: "2026-12-18T10:00:00Z",
+      },
       { kind: "disk_full", at: "2026-12-18T10:00:00Z" },
       {
         kind: "pin_left_out",

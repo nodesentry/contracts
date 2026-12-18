@@ -68,10 +68,8 @@ export const LEFT_OUT_REASONS = [
 const problemTime = z.iso.datetime({ offset: true });
 
 export const agentProblem = z.discriminatedUnion("kind", [
-  z.object({
+  exactPackage.extend({
     kind: z.literal("pin_left_out"),
-    name: z.string().min(1).max(214),
-    version: z.string().min(1).max(256),
     reason: z.enum(LEFT_OUT_REASONS),
     at: problemTime,
   }),

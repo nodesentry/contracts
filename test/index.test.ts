@@ -2,22 +2,35 @@ import { describe, expect, it } from "vitest";
 
 import * as contracts from "../src/index";
 
-const { approvalsRequest, inventoryRequest } = contracts;
+const {
+  approvalsRequest,
+  inventoryRequest,
+  pinsRequest,
+  pinsResponse,
+  versionResponse,
+} = contracts;
 
 describe("the agent contracts", () => {
-  it("exports only the agent schemas", () => {
+  it("exports only the public API schemas", () => {
     expect(Object.keys(contracts).sort()).toEqual([
       "LEFT_OUT_REASONS",
       "agentProblem",
       "approvalsRequest",
+      "archiveSummary",
       "auditSummary",
       "errorResponse",
       "exactPackage",
+      "finding",
+      "findingsResponse",
       "inventoryRequest",
+      "packageResponse",
+      "pinsRequest",
+      "pinsResponse",
       "policyResponse",
       "registerInstanceRequest",
       "registerInstanceResponse",
       "unpinnedPackage",
+      "versionResponse",
     ]);
   });
 
@@ -120,5 +133,51 @@ describe("the agent contracts", () => {
       }).success,
     ).toBe(false);
     expect(approvalsRequest.safeParse({ packages: [] }).success).toBe(false);
+  });
+
+  it("asks for pins by exact version or for the latest", () => {
+    expect(
+      pinsRequest.parse({
+        packages: [
+          { name: "n8n-nodes-a", version: "1.0.0" },
+          { name: "@acme/n8n-nodes-b", version: null },
+        ],
+      }).packages,
+    ).toHaveLength(2);
+    for (const packages of [
+      [],
+      [{ name: "n8n-nodes-a", version: "^1.0.0" }],
+      [{ name: ".hidden", version: null }],
+    ]) {
+      expect(pinsRequest.safeParse({ packages }).success).toBe(false);
+    }
+  });
+
+  it("reads a found pin and the ones it could not pin", () => {
+    const pins = [
+      {
+        status: "found",
+        name: "n8n-nodes-a",
+        version: "1.0.0",
+        integrity: "sha512-AAAA",
+        analysis: "scanned",
+        pickedLatest: true,
+        vetted: false,
+      },
+      { status: "not_tracked", name: "n8n-nodes-b", version: null },
+    ];
+    expect(pinsResponse.parse({ pins }).pins).toEqual(pins);
+  });
+
+  it("reads a version that was never unpublished from an older API", () => {
+    expect(
+      versionResponse.parse({
+        status: "pending",
+        name: "n8n-nodes-a",
+        version: "1.0.0",
+        integrity: null,
+        firstSeenAt: "2026-12-01T00:00:00Z",
+      }),
+    ).toMatchObject({ unpublishedAt: null });
   });
 });

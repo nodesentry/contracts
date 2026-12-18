@@ -93,19 +93,11 @@ export const approvalsRequest = z.object({
 
 export const errorResponse = z.object({
   error: z.enum([
-    "not_found",
-    "rate_limited",
-    "invalid_request",
-    "invalid_signature",
-    "billing_unavailable",
-    "unauthorized",
-    "license_inactive",
-    "instance_limit",
-    "invalid_code",
-    "email_unavailable",
-    "instances_in_use",
-    "subscription_unchangeable",
-    "email_in_use",
+    'not_found',
+    'invalid_request',
+    'unauthorized',
+    'license_inactive',
+    'instance_limit',
   ]),
 });
 

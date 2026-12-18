@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const MAX_PACKAGES = 100;
 const MAX_AUDIT_SECTIONS = 200;
+const MAX_PROBLEMS = 100;
 const PACKAGE_NAME = /^(?:@[^/]+\/)?[^/@.][^/]*$/;
 const EXACT_VERSION =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -57,9 +58,29 @@ export const registerInstanceResponse = z.object({
   token: z.string(),
 });
 
+export const LEFT_OUT_REASONS = [
+  "no_checksum",
+  "checksum_mismatch",
+  "registry_unreachable",
+  "not_installed",
+] as const;
+
+const problemTime = z.iso.datetime({ offset: true });
+
+export const agentProblem = z.discriminatedUnion("kind", [
+  exactPackage.extend({
+    kind: z.literal("pin_left_out"),
+    reason: z.enum(LEFT_OUT_REASONS),
+    at: problemTime,
+  }),
+  z.object({ kind: z.literal("start_failed"), at: problemTime }),
+  z.object({ kind: z.literal("install_unverified"), at: problemTime }),
+]);
+
 export const inventoryRequest = z.object({
   packages: exactPackages,
   audit: n8nAudit.optional(),
+  problems: z.array(agentProblem).max(MAX_PROBLEMS).optional(),
 });
 
 export const unpinnedPackage = z.discriminatedUnion("status", [
@@ -106,6 +127,8 @@ export type AuditSummary = z.infer<typeof auditSummary>;
 export type RegisterInstanceRequest = z.infer<typeof registerInstanceRequest>;
 export type RegisterInstanceResponse = z.infer<typeof registerInstanceResponse>;
 export type InventoryRequest = z.input<typeof inventoryRequest>;
+export type AgentProblem = z.infer<typeof agentProblem>;
+export type LeftOutReason = (typeof LEFT_OUT_REASONS)[number];
 export type UnpinnedPackage = z.infer<typeof unpinnedPackage>;
 export type PolicyResponse = z.infer<typeof policyResponse>;
 export type ApprovalsRequest = z.infer<typeof approvalsRequest>;

@@ -1,0 +1,38 @@
+{
+  "name": "@nodesentry/agent-contracts",
+  "version": "0.1.0",
+  "description": "Request and response schemas for the NodeSentry agent API",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nodesentry/contracts.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsdown": "0.23.10",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

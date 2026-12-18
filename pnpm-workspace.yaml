@@ -1,0 +1,7 @@
+minimumReleaseAge: 10080
+saveExact: true
+engineStrict: true
+onlyBuiltDependencies:
+  - esbuild
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
